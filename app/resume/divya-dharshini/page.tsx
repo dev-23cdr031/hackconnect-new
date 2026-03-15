@@ -196,8 +196,8 @@ export default function DivyaDharshiniResume() {
               <CardContent className="p-6">
                 <div className="flex justify-between items-start mb-3">
                   <div>
-                    <h3 className="text-xl font-semibold text-gray-800">Bachelor of Technology in Computer Science</h3>
-                    <p className="text-purple-600 font-medium">Anna University, Chennai</p>
+                    <h3 className="text-xl font-semibold text-gray-800">Bachelor of Engineering  in Computer Science and design</h3>
+                    <p className="text-purple-600 font-medium">kongu Engineering college,Perundurai</p>
                   </div>
                   <span className="text-gray-500 text-sm">2017 - 2021</span>
                 </div>

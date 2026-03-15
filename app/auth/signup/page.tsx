@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Eye, EyeOff, UserPlus, ArrowLeft, Mail, Lock, User, MapPin, AlertCircle, CheckCircle } from "lucide-react"
+import { Eye, EyeOff, UserPlus, ArrowLeft, Mail, Lock, User, MapPin, AlertCircle, CheckCircle, GraduationCap, UserCog, Building } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 
@@ -24,6 +24,7 @@ export default function SignupPage() {
     bio: "",
     location: "",
     experienceLevel: "",
+    userType: "student", // Default to student
   })
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
@@ -102,6 +103,7 @@ export default function SignupPage() {
           bio: formData.bio,
           location: formData.location,
           experienceLevel: formData.experienceLevel,
+          userType: formData.userType,
         }),
       })
 
@@ -117,6 +119,7 @@ export default function SignupPage() {
         // Store user data in localStorage
         localStorage.setItem("user", JSON.stringify(data.user))
         localStorage.setItem("isAuthenticated", "true")
+        localStorage.setItem("userType", formData.userType)
 
         // Redirect to hackathons page
         router.push("/hackathons")
@@ -240,6 +243,50 @@ export default function SignupPage() {
                     <SelectItem value="advanced">Advanced</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+              
+              <div className="space-y-4">
+                <Label className="text-white">I am registering as a:</Label>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div 
+                    className={`flex flex-col items-center p-4 rounded-lg cursor-pointer border transition-all ${
+                      formData.userType === 'student' 
+                        ? 'bg-blue-500/10 border-blue-500/50' 
+                        : 'bg-gray-800/50 border-gray-700 hover:border-gray-600'
+                    }`}
+                    onClick={() => handleInputChange("userType", "student")}
+                  >
+                    <GraduationCap className={`w-8 h-8 mb-2 ${formData.userType === 'student' ? 'text-blue-400' : 'text-gray-400'}`} />
+                    <span className={`font-medium ${formData.userType === 'student' ? 'text-blue-300' : 'text-gray-300'}`}>Student</span>
+                    <span className="text-xs text-gray-400 text-center mt-1">Join hackathons and find teams</span>
+                  </div>
+                  
+                  <div 
+                    className={`flex flex-col items-center p-4 rounded-lg cursor-pointer border transition-all ${
+                      formData.userType === 'mentor' 
+                        ? 'bg-purple-500/10 border-purple-500/50' 
+                        : 'bg-gray-800/50 border-gray-700 hover:border-gray-600'
+                    }`}
+                    onClick={() => handleInputChange("userType", "mentor")}
+                  >
+                    <UserCog className={`w-8 h-8 mb-2 ${formData.userType === 'mentor' ? 'text-purple-400' : 'text-gray-400'}`} />
+                    <span className={`font-medium ${formData.userType === 'mentor' ? 'text-purple-300' : 'text-gray-300'}`}>Mentor</span>
+                    <span className="text-xs text-gray-400 text-center mt-1">Guide and support teams</span>
+                  </div>
+                  
+                  <div 
+                    className={`flex flex-col items-center p-4 rounded-lg cursor-pointer border transition-all ${
+                      formData.userType === 'organizer' 
+                        ? 'bg-green-500/10 border-green-500/50' 
+                        : 'bg-gray-800/50 border-gray-700 hover:border-gray-600'
+                    }`}
+                    onClick={() => handleInputChange("userType", "organizer")}
+                  >
+                    <Building className={`w-8 h-8 mb-2 ${formData.userType === 'organizer' ? 'text-green-400' : 'text-gray-400'}`} />
+                    <span className={`font-medium ${formData.userType === 'organizer' ? 'text-green-300' : 'text-gray-300'}`}>Organizer</span>
+                    <span className="text-xs text-gray-400 text-center mt-1">Create and manage events</span>
+                  </div>
+                </div>
               </div>
 
               <div className="space-y-2">
@@ -372,7 +419,7 @@ export default function SignupPage() {
             <div className="mt-6 text-center">
               <p className="text-gray-400">
                 Already have an account?{" "}
-                <Link href="/auth/login" className="text-blue-400 hover:text-blue-300 font-medium">
+                <Link href="/get-started" className="text-blue-400 hover:text-blue-300 font-medium">
                   Sign in
                 </Link>
               </p>
@@ -380,11 +427,11 @@ export default function SignupPage() {
 
             <div className="mt-6 text-center">
               <Link
-                href="/"
+                href="/get-started"
                 className="text-gray-400 hover:text-blue-400 text-sm flex items-center justify-center gap-2"
               >
                 <ArrowLeft className="w-4 h-4" />
-                Back to Home
+                Back to Get Started
               </Link>
             </div>
           </CardContent>

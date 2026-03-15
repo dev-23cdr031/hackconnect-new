@@ -25,6 +25,11 @@ import {
   Bookmark,
   Activity,
   Zap,
+  Code,
+  Flame,
+  Video,
+  TrendingUp,
+  Plus,
 } from "lucide-react"
 import Link from "next/link"
 
@@ -51,8 +56,12 @@ export function HamburgerMenu() {
       items: [
         { icon: Home, label: "Home", href: "/", description: "Back to homepage" },
         { icon: Compass, label: "Explore", href: "/hackathons", description: "Discover hackathons" },
+        { icon: Plus, label: "Create Hackathon", href: "/create-hackathon", description: "Host your own hackathon" },
         { icon: Users, label: "Teams", href: "/teams", description: "Find or create teams" },
         { icon: MessageCircle, label: "Messages", href: "/messages", description: "Chat with teammates" },
+        { icon: Calendar, label: "Meetings", href: "/meetings", description: "View all meetings" },
+        { icon: Video, label: "Hack Meet", href: "/hack-meet", description: "Video meetings with your team" },
+        { icon: TrendingUp, label: "Rankings", href: "/rankings", description: "User rankings and leaderboard" },
         { icon: User, label: "Profile", href: "/profile", description: "View your profile" },
       ],
     },
@@ -72,6 +81,8 @@ export function HamburgerMenu() {
         { icon: Trophy, label: "Achievements", href: "/achievements", description: "Your accomplishments" },
         { icon: Star, label: "Favorites", href: "/favorites", description: "Favorite hackathons" },
         { icon: Zap, label: "Quick Actions", href: "/quick-actions", description: "Shortcuts and tools" },
+        { icon: Code, label: "Code Hub", href: "/code-hub", description: "Your code workspace" },
+        { icon: Flame, label: "Hack Streak", href: "/hack-streak", description: "Track your daily coding streak" },
       ],
     },
     {

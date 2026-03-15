@@ -18,7 +18,8 @@ INSERT INTO hackathons (id, title, description, image_url, start_date, end_date,
 INSERT INTO teams (id, name, description, hackathon_id, leader_id, max_members, current_members, skills_needed, status) VALUES
 ('770e8400-e29b-41d4-a716-446655440001', 'Quantum Coders', 'Building AI solutions for medical diagnosis', '660e8400-e29b-41d4-a716-446655440001', '550e8400-e29b-41d4-a716-446655440001', 5, 4, '["Python", "TensorFlow", "Data Science"]', 'active'),
 ('770e8400-e29b-41d4-a716-446655440002', 'Blockchain Builders', 'Creating sustainable blockchain solutions', '660e8400-e29b-41d4-a716-446655440002', '550e8400-e29b-41d4-a716-446655440006', 4, 2, '["Solidity", "React", "Web3.js"]', 'forming'),
-('770e8400-e29b-41d4-a716-446655440003', 'Code Warriors', 'Full-stack web application development', '660e8400-e29b-41d4-a716-446655440003', '550e8400-e29b-41d4-a716-446655440002', 6, 3, '["React", "Node.js", "MongoDB"]', 'forming');
+('770e8400-e29b-41d4-a716-446655440003', 'Code Warriors', 'Full-stack web application development', '660e8400-e29b-41d4-a716-446655440003', '550e8400-e29b-41d4-a716-446655440002', 6, 3, '["React", "Node.js", "MongoDB"]', 'forming'),
+('770e8400-e29b-41d4-a716-446655440004', 'AI Innovators', 'Completed project for Social Impact Hack', '660e8400-e29b-41d4-a716-446655440004', '550e8400-e29b-41d4-a716-446655440003', 4, 4, '["Python", "Machine Learning", "React"]', 'completed');
 
 -- Insert team members
 INSERT INTO team_members (team_id, user_id, role) VALUES
@@ -30,7 +31,12 @@ INSERT INTO team_members (team_id, user_id, role) VALUES
 ('770e8400-e29b-41d4-a716-446655440002', '550e8400-e29b-41d4-a716-446655440005', 'member'),
 ('770e8400-e29b-41d4-a716-446655440003', '550e8400-e29b-41d4-a716-446655440002', 'leader'),
 ('770e8400-e29b-41d4-a716-446655440003', '550e8400-e29b-41d4-a716-446655440003', 'member'),
-('770e8400-e29b-41d4-a716-446655440003', '550e8400-e29b-41d4-a716-446655440004', 'member');
+('770e8400-e29b-41d4-a716-446655440003', '550e8400-e29b-41d4-a716-446655440004', 'member'),
+-- AI Innovators team (completed)
+('770e8400-e29b-41d4-a716-446655440004', '550e8400-e29b-41d4-a716-446655440003', 'leader'),
+('770e8400-e29b-41d4-a716-446655440004', '550e8400-e29b-41d4-a716-446655440004', 'member'),
+('770e8400-e29b-41d4-a716-446655440004', '550e8400-e29b-41d4-a716-446655440005', 'member'),
+('770e8400-e29b-41d4-a716-446655440004', '550e8400-e29b-41d4-a716-446655440007', 'member');
 
 -- Insert hackathon participants
 INSERT INTO hackathon_participants (hackathon_id, user_id, team_id) VALUES
@@ -47,9 +53,53 @@ INSERT INTO projects (id, title, description, image_url, github_url, demo_url, h
 ('880e8400-e29b-41d4-a716-446655440002', 'EcoChain', 'Blockchain solution for carbon credit tracking and transparent sustainability reporting.', '/placeholder.svg?height=400&width=600', 'https://github.com/example/ecochain', 'https://ecochain.demo.com', '660e8400-e29b-41d4-a716-446655440002', '770e8400-e29b-41d4-a716-446655440002', '550e8400-e29b-41d4-a716-446655440006', '["Solidity", "React", "Web3.js", "Node.js"]'),
 ('880e8400-e29b-41d4-a716-446655440003', 'CodeMentor', 'Interactive platform connecting coding mentors with students in underserved communities.', '/placeholder.svg?height=400&width=600', 'https://github.com/example/codementor', 'https://codementor.demo.com', '660e8400-e29b-41d4-a716-446655440004', NULL, '550e8400-e29b-41d4-a716-446655440002', '["React", "Node.js", "PostgreSQL", "Socket.io"]');
 
+-- Create calls table for audio/video calling
+CREATE TABLE IF NOT EXISTS calls (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    caller_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    receiver_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    team_id UUID REFERENCES teams(id) ON DELETE CASCADE,
+    call_type VARCHAR(10) NOT NULL CHECK (call_type IN ('audio', 'video')),
+    status VARCHAR(20) NOT NULL DEFAULT 'initiated' CHECK (status IN ('initiated', 'ringing', 'answered', 'declined', 'ended', 'failed')),
+    started_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    answered_at TIMESTAMP WITH TIME ZONE,
+    ended_at TIMESTAMP WITH TIME ZONE,
+    duration_seconds INTEGER DEFAULT 0,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Create conversation_participants table for messaging
+CREATE TABLE IF NOT EXISTS conversation_participants (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    conversation_id UUID NOT NULL,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    last_read_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    UNIQUE(conversation_id, user_id)
+);
+
 -- Insert sample messages
 INSERT INTO messages (content, sender_id, team_id) VALUES
 ('Team, I''ve completed the API integration. Can you test the UI components with these endpoints?', '550e8400-e29b-41d4-a716-446655440001', '770e8400-e29b-41d4-a716-446655440001'),
 ('Thanks Dev. I''ll verify the database connection and get back to you.', '550e8400-e29b-41d4-a716-446655440003', '770e8400-e29b-41d4-a716-446655440001'),
 ('Great work everyone! The AI model is showing promising results.', '550e8400-e29b-41d4-a716-446655440004', '770e8400-e29b-41d4-a716-446655440001'),
 ('UI components are ready for testing. Let me know if you need any adjustments.', '550e8400-e29b-41d4-a716-446655440002', '770e8400-e29b-41d4-a716-446655440001');
+
+-- Insert sample calls
+INSERT INTO calls (caller_id, receiver_id, team_id, call_type, status, started_at, ended_at, duration_seconds) VALUES
+('550e8400-e29b-41d4-a716-446655440001', '550e8400-e29b-41d4-a716-446655440002', '770e8400-e29b-41d4-a716-446655440001', 'audio', 'ended', '2024-02-15 10:00:00+00', '2024-02-15 10:05:30+00', 330),
+('550e8400-e29b-41d4-a716-446655440003', '550e8400-e29b-41d4-a716-446655440001', '770e8400-e29b-41d4-a716-446655440001', 'video', 'ended', '2024-02-15 11:30:00+00', '2024-02-15 11:45:15+00', 915),
+('550e8400-e29b-41d4-a716-446655440002', '550e8400-e29b-41d4-a716-446655440004', '770e8400-e29b-41d4-a716-446655440003', 'audio', 'declined', '2024-02-15 14:20:00+00', NULL, 0);
+
+-- Insert conversation participants for team conversations
+INSERT INTO conversation_participants (conversation_id, user_id) VALUES
+('770e8400-e29b-41d4-a716-446655440001', '550e8400-e29b-41d4-a716-446655440001'),
+('770e8400-e29b-41d4-a716-446655440001', '550e8400-e29b-41d4-a716-446655440002'),
+('770e8400-e29b-41d4-a716-446655440001', '550e8400-e29b-41d4-a716-446655440003'),
+('770e8400-e29b-41d4-a716-446655440001', '550e8400-e29b-41d4-a716-446655440004'),
+('770e8400-e29b-41d4-a716-446655440002', '550e8400-e29b-41d4-a716-446655440006'),
+('770e8400-e29b-41d4-a716-446655440002', '550e8400-e29b-41d4-a716-446655440005'),
+('770e8400-e29b-41d4-a716-446655440003', '550e8400-e29b-41d4-a716-446655440002'),
+('770e8400-e29b-41d4-a716-446655440003', '550e8400-e29b-41d4-a716-446655440003'),
+('770e8400-e29b-41d4-a716-446655440003', '550e8400-e29b-41d4-a716-446655440004');

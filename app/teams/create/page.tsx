@@ -2,14 +2,14 @@
 
 import type React from "react"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
-import { X } from "lucide-react"
+import { X, Loader2 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 
@@ -21,22 +21,97 @@ export default function CreateTeamPage() {
     hackathon_id: "",
     max_members: "4",
     skills_needed: [] as string[],
+    project_idea: "",
+    communication_platform: "Discord",
+    meeting_schedule: "",
+    roles_needed: [] as string[],
   })
   const [newSkill, setNewSkill] = useState("")
+  const [newRole, setNewRole] = useState("")
   const [loading, setLoading] = useState(false)
+  const [hackathons, setHackathons] = useState<any[]>([])
+  const [currentUser, setCurrentUser] = useState<any>(null)
+
+  // Get current user and hackathons on component mount
+  useEffect(() => {
+    const userData = localStorage.getItem('user')
+    if (userData) {
+      setCurrentUser(JSON.parse(userData))
+    } else {
+      alert('Please log in to create a team')
+      router.push('/auth/login')
+      return
+    }
+
+    // Fetch available hackathons
+    fetchHackathons()
+  }, [router])
+
+  const fetchHackathons = async () => {
+    try {
+      const response = await fetch('/api/hackathons')
+      const data = await response.json()
+      if (response.ok) {
+        setHackathons(data.hackathons || [])
+      }
+    } catch (err) {
+      console.error('Error fetching hackathons:', err)
+    }
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+
+    if (!currentUser) {
+      alert('Please log in to create a team')
+      return
+    }
+
+    if (!formData.name.trim()) {
+      alert('Please enter a team name')
+      return
+    }
+
     setLoading(true)
 
     try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000))
+      const teamData = {
+        name: formData.name.trim(),
+        description: formData.description.trim(),
+        hackathon_id: formData.hackathon_id === 'none' ? null : formData.hackathon_id || null,
+        max_members: parseInt(formData.max_members),
+        skills_needed: formData.skills_needed,
+        project_idea: formData.project_idea.trim(),
+        communication_platform: formData.communication_platform,
+        meeting_schedule: formData.meeting_schedule.trim(),
+        roles_needed: formData.roles_needed,
+        leader_id: currentUser.id,
+        status: 'forming',
+        current_members: 1
+      }
 
-      alert("Team created successfully! (Demo)")
+      console.log('Creating team with data:', teamData)
+
+      const response = await fetch('/api/teams', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(teamData)
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to create team')
+      }
+
+      const newTeam = await response.json()
+      console.log('Team created successfully:', newTeam)
+
+      alert("Team created successfully!")
       router.push("/teams")
     } catch (error) {
-      alert("Failed to create team")
+      console.error('Error creating team:', error)
+      const errorMessage = error instanceof Error ? error.message : 'Failed to create team'
+      alert(`Failed to create team: ${errorMessage}`)
     } finally {
       setLoading(false)
     }
@@ -56,6 +131,23 @@ export default function CreateTeamPage() {
     setFormData({
       ...formData,
       skills_needed: formData.skills_needed.filter((skill) => skill !== skillToRemove),
+    })
+  }
+  
+  const addRole = () => {
+    if (newRole.trim() && !formData.roles_needed.includes(newRole.trim())) {
+      setFormData({
+        ...formData,
+        roles_needed: [...formData.roles_needed, newRole.trim()],
+      })
+      setNewRole("")
+    }
+  }
+
+  const removeRole = (roleToRemove: string) => {
+    setFormData({
+      ...formData,
+      roles_needed: formData.roles_needed.filter((role) => role !== roleToRemove),
     })
   }
 
@@ -133,9 +225,12 @@ export default function CreateTeamPage() {
                     <SelectValue placeholder="Select a hackathon (optional)" />
                   </SelectTrigger>
                   <SelectContent className="bg-gray-800 border-gray-700">
-                    <SelectItem value="1">Global AI Challenge</SelectItem>
-                    <SelectItem value="2">Web3 Buildathon</SelectItem>
-                    <SelectItem value="3">Climate Tech Hackathon</SelectItem>
+                    <SelectItem value="none">No specific hackathon</SelectItem>
+                    {hackathons.map((hackathon) => (
+                      <SelectItem key={hackathon.id} value={hackathon.id}>
+                        {hackathon.title}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -159,6 +254,88 @@ export default function CreateTeamPage() {
                     <SelectItem value="6">6 members</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+
+              <div>
+                <Label htmlFor="project_idea" className="text-white">
+                  Project Idea
+                </Label>
+                <Textarea
+                  id="project_idea"
+                  value={formData.project_idea}
+                  onChange={(e) => setFormData({ ...formData, project_idea: e.target.value })}
+                  placeholder="Describe the project you're planning to build"
+                  rows={3}
+                  className="bg-gray-800 border-gray-700 text-white placeholder-gray-400"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="communication_platform" className="text-white">
+                  Communication Platform
+                </Label>
+                <Select
+                  value={formData.communication_platform}
+                  onValueChange={(value) => setFormData({ ...formData, communication_platform: value })}
+                >
+                  <SelectTrigger className="bg-gray-800 border-gray-700 text-white">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-gray-800 border-gray-700">
+                    <SelectItem value="Discord">Discord</SelectItem>
+                    <SelectItem value="Slack">Slack</SelectItem>
+                    <SelectItem value="Microsoft Teams">Microsoft Teams</SelectItem>
+                    <SelectItem value="WhatsApp">WhatsApp</SelectItem>
+                    <SelectItem value="Zoom">Zoom</SelectItem>
+                    <SelectItem value="Other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label htmlFor="meeting_schedule" className="text-white">
+                  Meeting Schedule
+                </Label>
+                <Input
+                  id="meeting_schedule"
+                  value={formData.meeting_schedule}
+                  onChange={(e) => setFormData({ ...formData, meeting_schedule: e.target.value })}
+                  placeholder="e.g., Daily standups at 10 AM EST, weekly planning on Sundays"
+                  className="bg-gray-800 border-gray-700 text-white placeholder-gray-400"
+                />
+              </div>
+
+              <div>
+                <Label className="text-white">Roles Needed</Label>
+                <div className="flex gap-2 mb-3">
+                  <Input
+                    value={newRole}
+                    onChange={(e) => setNewRole(e.target.value)}
+                    placeholder="Add a role (e.g., Frontend Developer, UI Designer)"
+                    onKeyPress={(e) => e.key === "Enter" && (e.preventDefault(), addRole())}
+                    className="bg-gray-800 border-gray-700 text-white placeholder-gray-400"
+                  />
+                  <Button
+                    type="button"
+                    onClick={addRole}
+                    variant="outline"
+                    className="bg-gray-800 border-gray-700 text-white hover:bg-gray-700"
+                  >
+                    Add
+                  </Button>
+                </div>
+                {formData.roles_needed.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mb-4">
+                    {formData.roles_needed.map((role) => (
+                      <Badge key={role} variant="outline" className="flex items-center gap-1 bg-blue-900/30 text-blue-300 border-blue-800">
+                        {role}
+                        <button type="button" onClick={() => removeRole(role)} className="ml-1 hover:text-red-400">
+                          <X className="w-3 h-3" />
+                        </button>
+                      </Badge>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div>

@@ -24,8 +24,8 @@ export async function GET() {
     // Test database connection
     const supabase = createServerSupabaseClient()
     const { data, error } = await supabase
-      .from('hackathons')
-      .select('count(*)')
+      .from('users')
+      .select('id')
       .limit(1)
 
     if (error) {

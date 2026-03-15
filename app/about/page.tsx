@@ -14,7 +14,7 @@ export default function AboutPage() {
       name: "Divya Dharshini S",
       role: "Hackconnect Founder and CEO",
       bio: "A passionate and dedicated professional eager to learn, innovate, and contribute to impactful projects.",
-      avatar: "/placeholder.svg?height=100&width=100&text=DD",
+      avatar: "/team/divya-dharshini.jpg",
       portfolioUrl: "/portfolio/divya-dharshini",
       social: {
         github: "https://github.com/divyadharshini",
@@ -25,7 +25,7 @@ export default function AboutPage() {
       name: "Dev Dharrshan S",
       role: "General Manager",
       bio: "Experienced backend developer specializing in scalable systems and API development.",
-      avatar: "/placeholder.svg?height=100&width=100&text=DD",
+      avatar: "/team/dev-dharrshan.jpg",
       portfolioUrl: "/portfolio/dev-dharrshan",
       social: {
         github: "https://github.com/devdharrshan",

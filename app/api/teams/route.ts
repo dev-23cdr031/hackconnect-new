@@ -1,75 +1,42 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabaseClient } from '@/lib/supabase'
+import { mockTeams } from '@/lib/mock-teams'
 
 export async function GET(request: NextRequest) {
-  const supabase = createServerSupabaseClient()
   const { searchParams } = new URL(request.url)
-  
+
   const hackathon_id = searchParams.get('hackathon_id')
   const user_id = searchParams.get('user_id')
   const status = searchParams.get('status')
 
+  console.log('Teams API called with filters:', { hackathon_id, user_id, status })
+
   try {
-    let query = supabase
-      .from('teams')
-      .select(`
-        *,
-        hackathon:hackathons(*),
-        leader:users!teams_leader_id_fkey(*)
-      `)
-      .order('created_at', { ascending: false })
+    // Add a small delay to simulate network latency
+    await new Promise(resolve => setTimeout(resolve, 300))
+
+    // Filter teams based on parameters
+    let filteredTeams = [...mockTeams]
 
     if (hackathon_id) {
-      query = query.eq('hackathon_id', hackathon_id)
+      filteredTeams = filteredTeams.filter(team => team.hackathon_id === hackathon_id)
     }
 
-    if (status) {
-      query = query.eq('status', status)
+    if (status && status !== 'all') {
+      filteredTeams = filteredTeams.filter(team => team.status === status)
     }
 
     // Only filter by user if specifically requested
     if (user_id) {
-      // Get teams where user is leader or member
-      const { data: userTeams } = await supabase
-        .from('team_members')
-        .select('team_id')
-        .eq('user_id', user_id)
-      
-      const teamIds = userTeams?.map(tm => tm.team_id) || []
-      
-      if (teamIds.length > 0) {
-        query = query.in('id', teamIds)
-      } else {
-        // Return empty array if user has no teams
-        return NextResponse.json([])
-      }
+      filteredTeams = filteredTeams.filter(team => 
+        team.leader_id === user_id || 
+        team.members?.some(member => member.id === user_id)
+      )
     }
 
-    const { data, error } = await query
+    console.log('Teams query result:', filteredTeams.length, 'teams found')
 
-    if (error) {
-      console.error('Supabase error:', error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
-    }
-
-    // Get team members for each team
-    const teamsWithMembers = await Promise.all(
-      (data || []).map(async (team) => {
-        const { data: members } = await supabase
-          .from('team_members')
-          .select(`
-            user:users(*)
-          `)
-          .eq('team_id', team.id)
-        
-        return {
-          ...team,
-          members: members?.map(m => m.user) || []
-        }
-      })
-    )
-
-    return NextResponse.json(teamsWithMembers)
+    return NextResponse.json(filteredTeams)
   } catch (error) {
     console.error('API error:', error)
     return NextResponse.json(
@@ -80,37 +47,40 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const supabase = createServerSupabaseClient()
-  
   try {
     const body = await request.json()
     
-    // Create team
-    const { data: team, error: teamError } = await supabase
-      .from('teams')
-      .insert([body])
-      .select()
-      .single()
-
-    if (teamError) {
-      return NextResponse.json({ error: teamError.message }, { status: 500 })
+    // Simulate network latency
+    await new Promise(resolve => setTimeout(resolve, 500))
+    
+    // Create a new team with mock data
+    const newTeam = {
+      id: `team${mockTeams.length + 1}`,
+      name: body.name,
+      description: body.description,
+      hackathon_id: body.hackathon_id,
+      hackathon: mockTeams.find(team => team.hackathon_id === body.hackathon_id)?.hackathon,
+      leader_id: body.leader_id,
+      leader: mockTeams[0].leader, // Mock leader data
+      members: [mockTeams[0].leader], // Start with just the leader
+      max_members: body.max_members || 5,
+      current_members: 1, // Leader only
+      skills_needed: body.skills_needed || [],
+      status: body.status || "forming",
+      project_idea: body.project_idea || "",
+      communication_platform: body.communication_platform || "Discord",
+      meeting_schedule: body.meeting_schedule || "",
+      roles_needed: body.roles_needed || [],
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
     }
-
-    // Add leader as team member
-    const { error: memberError } = await supabase
-      .from('team_members')
-      .insert([{
-        team_id: team.id,
-        user_id: body.leader_id,
-        role: 'leader'
-      }])
-
-    if (memberError) {
-      return NextResponse.json({ error: memberError.message }, { status: 500 })
-    }
-
-    return NextResponse.json(team, { status: 201 })
+    
+    // Add to mock teams (this won't persist between requests in development)
+    mockTeams.push(newTeam as any)
+    
+    return NextResponse.json(newTeam, { status: 201 })
   } catch (error) {
+    console.error('Error creating team:', error)
     return NextResponse.json(
       { error: 'Failed to create team' },
       { status: 500 }

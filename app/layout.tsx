@@ -1,8 +1,12 @@
 import type React from "react"
 import type { Metadata } from "next"
 import { Inter } from "next/font/google"
-import { ChatbotToggle } from "@/components/chatbot-toggle"
+import { ChatbotWrapper } from "@/components/chatbot-wrapper"
 import "./globals.css"
+import { initializeDatabase } from "@/lib/init-database"
+
+// Initialize database tables
+initializeDatabase().catch(console.error)
 
 const inter = Inter({ subsets: ["latin"] })
 
@@ -21,7 +25,7 @@ export default function RootLayout({
     <html lang="en">
       <body className={inter.className}>
         {children}
-        <ChatbotToggle />
+        <ChatbotWrapper />
       </body>
     </html>
   )

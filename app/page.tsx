@@ -1,16 +1,13 @@
 "use client"
 
-import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Users, Trophy, Code, Zap, Globe, ArrowRight, Star, Play, X, Compass, Shield, Clock, Award } from "lucide-react"
+import { Users, Trophy, Code, Zap, Globe, ArrowRight, Star, Compass, Shield, Clock, Award } from "lucide-react"
 import Link from "next/link"
 import Image from "next/image"
 
 export default function HomePage() {
-  const [isVideoPlaying, setIsVideoPlaying] = useState(false)
 
   const features = [
     {
@@ -92,26 +89,19 @@ export default function HomePage() {
       <nav className="flex justify-between items-center p-6 md:px-12 bg-gray-900/80 backdrop-blur-sm sticky top-0 z-50 border-b border-gray-800/50">
         <div className="flex items-center gap-3">
           <Image
-            src="/hackconnect-logo.png"
+            src="/hackconnect-logo.svg"
             alt="HackConnect Logo"
-            width={48}
-            height={48}
-            className="rounded-lg shadow-lg"
+            width={40}
+            height={40}
+            className="rounded-md shadow-[0_0_20px_rgba(99,102,241,0.35)]"
+            priority
           />
           <div className="text-2xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
             HackConnect
           </div>
         </div>
         <div className="flex gap-4">
-          <Link href="/auth/login">
-            <Button
-              variant="outline"
-              className="bg-transparent border-gray-600 text-white hover:bg-gray-800 transition-all"
-            >
-              Sign In
-            </Button>
-          </Link>
-          <Link href="/auth/signup">
+          <Link href="/get-started">
             <Button className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white transition-all">
               Get Started
             </Button>
@@ -152,16 +142,6 @@ export default function HomePage() {
                   Explore Hackathons
                 </Button>
               </Link>
-
-              <Button
-                variant="outline"
-                size="lg"
-                className="bg-transparent border-gray-600 text-white hover:bg-gray-800 px-8 py-4 text-lg font-semibold transition-all"
-                onClick={() => setIsVideoPlaying(true)}
-              >
-                <Play className="w-5 h-5 mr-2" />
-                Watch Demo
-              </Button>
             </div>
 
             {/* Benefits */}
@@ -203,41 +183,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Demo Video Modal */}
-      <Dialog open={isVideoPlaying} onOpenChange={setIsVideoPlaying}>
-        <DialogContent className="max-w-4xl bg-gray-900 border-gray-800">
-          <DialogHeader>
-            <DialogTitle className="text-white text-2xl font-bold">HackConnect Platform Demo</DialogTitle>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="absolute right-4 top-4 text-gray-400 hover:text-white"
-              onClick={() => setIsVideoPlaying(false)}
-            >
-              <X className="w-4 h-4" />
-            </Button>
-          </DialogHeader>
-          <div className="aspect-video bg-black rounded-lg overflow-hidden">
-            <iframe
-              width="100%"
-              height="100%"
-              src="https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0&modestbranding=1"
-              title="HackConnect Platform Demo"
-              frameBorder="0"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-              className="w-full h-full"
-            ></iframe>
-          </div>
-          <div className="text-center text-gray-300 mt-4">
-            <p className="text-lg mb-2 font-semibold">Discover how HackConnect transforms hackathon collaboration</p>
-            <p className="text-sm text-gray-400">
-              See how developers worldwide use our platform to find teams, join hackathons, and build amazing projects
-              together.
-            </p>
-          </div>
-        </DialogContent>
-      </Dialog>
+
 
       {/* Stats Section */}
       <section className="py-20 bg-gradient-to-r from-gray-900/50 to-gray-800/50 border-y border-gray-800/50">

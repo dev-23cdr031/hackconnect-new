@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -17,10 +17,20 @@ export default function LoginPage() {
   const [formData, setFormData] = useState({
     email: "",
     password: "",
+    userType: ""
   })
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState("")
+  
+  // Get user type from URL query parameter
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const type = params.get('type')
+    if (type) {
+      setFormData(prev => ({ ...prev, userType: type }))
+    }
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -56,6 +66,7 @@ export default function LoginPage() {
         body: JSON.stringify({
           email: formData.email,
           password: formData.password,
+          userType: formData.userType || "student", // Default to student if not specified
         }),
       })
 
@@ -100,13 +111,19 @@ export default function LoginPage() {
               HackConnect
             </div>
           </Link>
-          <h1 className="text-2xl font-bold text-white mb-2">Welcome Back</h1>
+          <h1 className="text-2xl font-bold text-white mb-2">
+            {formData.userType ? `${formData.userType.charAt(0).toUpperCase() + formData.userType.slice(1)} Login` : 'Welcome Back'}
+          </h1>
           <p className="text-gray-400">Sign in to continue your hackathon journey</p>
         </div>
 
         <Card className="bg-gray-900/80 backdrop-blur-sm border-gray-800 shadow-2xl">
           <CardHeader className="space-y-1">
-            <CardTitle className="text-2xl font-bold text-white text-center">Sign In</CardTitle>
+            <CardTitle className="text-2xl font-bold text-white text-center">
+              {formData.userType 
+                ? `${formData.userType.charAt(0).toUpperCase() + formData.userType.slice(1)} Sign In` 
+                : 'Sign In'}
+            </CardTitle>
             <CardDescription className="text-gray-400 text-center">
               Enter your credentials to access your account
             </CardDescription>
@@ -123,8 +140,30 @@ export default function LoginPage() {
               {/* Demo credentials info */}
               <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4">
                 <p className="text-blue-400 text-sm font-medium mb-2">Demo Credentials:</p>
-                <p className="text-blue-300 text-xs">Email: demo@hackconnect.dev</p>
-                <p className="text-blue-300 text-xs">Password: demo123</p>
+                {formData.userType === 'student' && (
+                  <>
+                    <p className="text-blue-300 text-xs">Email: student@hackconnect.dev</p>
+                    <p className="text-blue-300 text-xs">Password: student123</p>
+                  </>
+                )}
+                {formData.userType === 'mentor' && (
+                  <>
+                    <p className="text-blue-300 text-xs">Email: mentor@hackconnect.dev</p>
+                    <p className="text-blue-300 text-xs">Password: mentor123</p>
+                  </>
+                )}
+                {formData.userType === 'organizer' && (
+                  <>
+                    <p className="text-blue-300 text-xs">Email: organizer@hackconnect.dev</p>
+                    <p className="text-blue-300 text-xs">Password: organizer123</p>
+                  </>
+                )}
+                {!formData.userType && (
+                  <>
+                    <p className="text-blue-300 text-xs">Email: demo@hackconnect.dev</p>
+                    <p className="text-blue-300 text-xs">Password: demo123</p>
+                  </>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -220,11 +259,11 @@ export default function LoginPage() {
 
             <div className="mt-6 text-center">
               <Link
-                href="/"
+                href="/get-started"
                 className="text-gray-400 hover:text-blue-400 text-sm flex items-center justify-center gap-2"
               >
                 <ArrowLeft className="w-4 h-4" />
-                Back to Home
+                Back to Get Started
               </Link>
             </div>
           </CardContent>

@@ -7,15 +7,10 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Send, Bot, User, Minimize2 } from "lucide-react"
-
-interface Message {
-  id: string
-  content: string
-  sender: "user" | "bot"
-  timestamp: Date
-}
-
+import { Send, Bot, User, Minimize2, Settings, Volume2, VolumeX } from "lucide-react"
+import { getChatService, Message } from "@/lib/chat-service"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
 interface ChatbotProps {
   onClose: () => void
 }
@@ -25,69 +20,70 @@ export function Chatbot({ onClose }: ChatbotProps) {
     {
       id: "1",
       content:
-        "Hi! I'm HackBot, your AI assistant. I can help you with finding teams, discovering hackathons, or answering questions about our platform. How can I help you today?",
+        "Hi! I'm HackBot, your AI assistant with a female voice! 🎤 Try saying 'hi' or 'hello' for personalized greetings. I can help you with finding teams, discovering hackathons, or answering questions about our platform. How can I help you today?",
       sender: "bot",
       timestamp: new Date(),
     },
   ])
   const [inputMessage, setInputMessage] = useState("")
   const [isTyping, setIsTyping] = useState(false)
+  const [apiKey, setApiKey] = useState("hackconnect-demo-key")
+  const [userId, setUserId] = useState(`user-${Date.now()}`)
+  const [voiceEnabled, setVoiceEnabled] = useState(true)
+  const [isSpeaking, setIsSpeaking] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
+  const chatService = useRef(getChatService({ apiKey, userId }))
+  const speechSynthesis = useRef<SpeechSynthesis | null>(null)
+  const currentUtterance = useRef<SpeechSynthesisUtterance | null>(null)
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
   }
 
   useEffect(() => {
+    // Initialize speech synthesis
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      speechSynthesis.current = window.speechSynthesis
+    }
+    
+    // Initialize chat service
+    chatService.current = getChatService({ apiKey, userId })
+    
+    // Load conversation history
+    const loadHistory = async () => {
+      const history = await chatService.current.getConversationHistory()
+      if (history.length > 0) {
+        setMessages(history)
+      }
+    }
+    
+    loadHistory()
+    
+    // Subscribe to new messages
+    const unsubscribe = chatService.current.onNewMessage((newMessage) => {
+      if (newMessage.sender === 'bot') {
+        setIsTyping(false)
+        setMessages((prev) => [...prev, newMessage])
+        
+        // Speak the bot message if voice is enabled
+        if (voiceEnabled && newMessage.content) {
+          speakMessage(newMessage.content)
+        }
+      }
+    })
+    
+    return () => {
+      unsubscribe()
+      // Stop any ongoing speech
+      if (speechSynthesis.current) {
+        speechSynthesis.current.cancel()
+      }
+    }
+  }, [apiKey, userId, voiceEnabled])
+
+  useEffect(() => {
     scrollToBottom()
   }, [messages])
-
-  const getBotResponse = (userMessage: string): string => {
-    const message = userMessage.toLowerCase()
-
-    // Team-related queries
-    if (message.includes("team") || message.includes("join") || message.includes("member")) {
-      return "I can help you find the perfect team! You can browse available teams on our Teams page, filter by skills needed, or create your own team. Would you like me to guide you to the team formation section?"
-    }
-
-    // Hackathon-related queries
-    if (message.includes("hackathon") || message.includes("event") || message.includes("competition")) {
-      return "Great! We have tons of exciting hackathons happening. You can explore upcoming events, filter by technology or location, and register directly. Check out our Explore page to see what's available!"
-    }
-
-    // Skills and matching
-    if (message.includes("skill") || message.includes("match") || message.includes("find")) {
-      return "Our smart matching algorithm connects you with teams based on your skills and interests. Make sure to complete your profile with your technical skills, and we'll recommend the best matches for you!"
-    }
-
-    // Platform features
-    if (message.includes("feature") || message.includes("how") || message.includes("work")) {
-      return "HackConnect offers team formation, hackathon discovery, real-time messaging, project showcasing, and mentorship programs. You can also track your progress and build your developer portfolio. What specific feature interests you most?"
-    }
-
-    // Getting started
-    if (message.includes("start") || message.includes("begin") || message.includes("new")) {
-      return "Welcome to HackConnect! Here's how to get started: 1) Complete your profile with skills and interests, 2) Browse hackathons on our Explore page, 3) Find or create a team, 4) Start collaborating! Need help with any of these steps?"
-    }
-
-    // Pricing and plans
-    if (message.includes("price") || message.includes("cost") || message.includes("plan") || message.includes("free")) {
-      return "We offer a free tier that includes joining hackathons, basic team formation, and community access. Our Pro plan ($9/month) adds priority matching, mentorship, and advanced features. Check our Services page for full details!"
-    }
-
-    // Contact and support
-    if (message.includes("help") || message.includes("support") || message.includes("contact")) {
-      return "I'm here to help! For technical support, you can reach our team at hello@hackconnect.dev or use our Contact page. You can also check our community forum for peer support. What specific issue can I assist with?"
-    }
-
-    // Greetings
-    if (message.includes("hello") || message.includes("hi") || message.includes("hey")) {
-      return "Hello! Welcome to HackConnect! I'm excited to help you on your hackathon journey. Are you looking to join a team, find hackathons, or learn more about our platform?"
-    }
-
-    // Default response
-    return "That's a great question! I can help you with finding teams, discovering hackathons, understanding our features, or getting started on the platform. You can also visit our About page to learn more about HackConnect, or check out our Services for detailed information. What would you like to know more about?"
-  }
 
   const handleSendMessage = async () => {
     if (!inputMessage.trim()) return
@@ -103,27 +99,91 @@ export function Chatbot({ onClose }: ChatbotProps) {
     setInputMessage("")
     setIsTyping(true)
 
-    // Simulate bot thinking time
-    setTimeout(
-      () => {
-        const botResponse: Message = {
-          id: (Date.now() + 1).toString(),
-          content: getBotResponse(inputMessage),
-          sender: "bot",
-          timestamp: new Date(),
-        }
-
-        setMessages((prev) => [...prev, botResponse])
-        setIsTyping(false)
-      },
-      1000 + Math.random() * 1000,
-    ) // Random delay between 1-2 seconds
+    // Send message to API
+    await chatService.current.sendMessage(inputMessage)
   }
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault()
       handleSendMessage()
+    }
+  }
+
+  const handleApiKeyChange = (newApiKey: string) => {
+    setApiKey(newApiKey)
+    chatService.current.setApiKey(newApiKey)
+  }
+
+  const speakMessage = (text: string) => {
+    if (!speechSynthesis.current || !voiceEnabled) return
+    
+    // Stop any current speech
+    speechSynthesis.current.cancel()
+    
+    // Clean the text for better speech (remove markdown and emojis)
+    const cleanText = text
+      .replace(/[#*_`]/g, '') // Remove markdown
+      .replace(/\*\*(.*?)\*\*/g, '$1') // Remove bold markdown
+      .replace(/\n/g, '. ') // Replace newlines with pauses
+      .replace(/[🎯🚀💻🤖🔗📱🌐🎨🔒🌱🏥📚💰✨🤝💡📍📅💪🌟⚡🔥🎪🌈🎉🏆🌊🎭🎸🎲🎵🤠🌮🦞🎓⚾🍀☕🌲🏔️☔🏙️🍕🎬☀️🏄🏖️🌺🚤🏔️⛷️🌄🍺📊🎯💎🎁📈💳☁️📱🔧🧠👁️💬🎨⚖️🌐💰🎨🏠💼🚨🎮📱🌍🛒💪🌟🚲🏢]/g, '') // Remove emojis
+      .replace(/\s+/g, ' ') // Clean up extra spaces
+      .trim()
+    
+    if (!cleanText) return
+    
+    const utterance = new SpeechSynthesisUtterance(cleanText)
+    currentUtterance.current = utterance
+    
+    // Configure voice settings for female voice
+    const voices = speechSynthesis.current.getVoices()
+    const femaleVoice = voices.find(voice => 
+      voice.name.toLowerCase().includes('female') ||
+      voice.name.toLowerCase().includes('woman') ||
+      voice.name.toLowerCase().includes('samantha') ||
+      voice.name.toLowerCase().includes('susan') ||
+      voice.name.toLowerCase().includes('karen') ||
+      voice.name.toLowerCase().includes('moira') ||
+      voice.name.toLowerCase().includes('tessa') ||
+      voice.name.toLowerCase().includes('veena') ||
+      voice.name.toLowerCase().includes('rishi') ||
+      (voice.name.toLowerCase().includes('google') && voice.name.toLowerCase().includes('us'))
+    )
+    
+    if (femaleVoice) {
+      utterance.voice = femaleVoice
+    }
+    
+    // Voice settings
+    utterance.rate = 0.9 // Slightly slower for clarity
+    utterance.pitch = 1.1 // Higher pitch for feminine voice
+    utterance.volume = 0.8
+    
+    utterance.onstart = () => setIsSpeaking(true)
+    utterance.onend = () => {
+      setIsSpeaking(false)
+      currentUtterance.current = null
+    }
+    utterance.onerror = () => {
+      setIsSpeaking(false)
+      currentUtterance.current = null
+    }
+    
+    speechSynthesis.current.speak(utterance)
+  }
+  
+  const toggleVoice = () => {
+    if (isSpeaking && speechSynthesis.current) {
+      speechSynthesis.current.cancel()
+      setIsSpeaking(false)
+    }
+    setVoiceEnabled(!voiceEnabled)
+  }
+  
+  const stopSpeaking = () => {
+    if (speechSynthesis.current) {
+      speechSynthesis.current.cancel()
+      setIsSpeaking(false)
     }
   }
 
@@ -142,9 +202,86 @@ export function Chatbot({ onClose }: ChatbotProps) {
             <p className="text-xs text-purple-100">AI Assistant</p>
           </div>
         </div>
-        <Button variant="ghost" size="sm" onClick={onClose} className="text-white hover:bg-white/20 h-8 w-8 p-0">
-          <Minimize2 className="w-4 h-4" />
-        </Button>
+        <div className="flex space-x-1">
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            onClick={toggleVoice}
+            className={`text-white hover:bg-white/20 h-8 w-8 p-0 ${isSpeaking ? 'animate-pulse' : ''}`}
+            title={voiceEnabled ? 'Voice On' : 'Voice Off'}
+          >
+            {voiceEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+          </Button>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="ghost" size="sm" className="text-white hover:bg-white/20 h-8 w-8 p-0">
+                <Settings className="w-4 h-4" />
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="bg-gray-900 text-white border-gray-800">
+              <DialogHeader>
+                <DialogTitle>Chatbot Settings</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4 py-4">
+                <div className="space-y-2">
+                  <Label htmlFor="api-key">API Key</Label>
+                  <Input
+                    id="api-key"
+                    value={apiKey}
+                    onChange={(e) => handleApiKeyChange(e.target.value)}
+                    placeholder="Enter your API key"
+                    className="bg-gray-800 border-gray-700 text-white"
+                  />
+                  <p className="text-xs text-gray-400">
+                    Default demo key: hackconnect-demo-key
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="user-id">User ID</Label>
+                  <Input
+                    id="user-id"
+                    value={userId}
+                    onChange={(e) => setUserId(e.target.value)}
+                    placeholder="Enter your user ID"
+                    className="bg-gray-800 border-gray-700 text-white"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Conversation ID</Label>
+                  <p className="text-sm text-gray-400">{chatService.current.getConversationId()}</p>
+                </div>
+                <div className="space-y-2">
+                  <Label>Voice Settings</Label>
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      id="voice-enabled"
+                      checked={voiceEnabled}
+                      onChange={toggleVoice}
+                      className="rounded"
+                    />
+                    <Label htmlFor="voice-enabled" className="text-sm">
+                      Enable female voice responses
+                    </Label>
+                  </div>
+                  {isSpeaking && (
+                    <Button
+                      onClick={stopSpeaking}
+                      size="sm"
+                      variant="outline"
+                      className="w-full"
+                    >
+                      Stop Speaking
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
+          <Button variant="ghost" size="sm" onClick={onClose} className="text-white hover:bg-white/20 h-8 w-8 p-0">
+            <Minimize2 className="w-4 h-4" />
+          </Button>
+        </div>
       </CardHeader>
 
       <CardContent className="p-0 flex flex-col h-[calc(500px-80px)]">
